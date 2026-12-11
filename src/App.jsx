@@ -7,6 +7,7 @@ import TrustBadges from './components/home/TrustBadges';
 import CategoryShowcase from './components/home/CategoryShowcase';
 import Services from './pages/Services';
 import WhyChooseUs from './pages/WhyChooseUs';
+import ReviewsSection from './components/ReviewsSection';
 import Contact from './pages/Contact';
 import FloatingWhatsApp from './components/common/FloatingWhatsApp';
 import SEO from './components/common/SEO';
@@ -45,15 +46,18 @@ function App() {
         {/* 7. Why Choose Waqas Pharmacy */}
         <WhyChooseUs />
 
-        {/* 8. Contact, Store Timings, Location Map & WhatsApp Desk */}
+        {/* 8. Customer Reviews & Ratings */}
+        <ReviewsSection />
+
+        {/* 9. Contact, Store Timings, Location Map & WhatsApp Desk */}
         <Contact />
 
       </main>
 
-      {/* 9. Clean Professional Footer */}
+      {/* 10. Clean Professional Footer */}
       <Footer />
 
-      {/* 10. Floating WhatsApp Button */}
+      {/* 11. Floating WhatsApp Button */}
       <FloatingWhatsApp />
 
     </div>
