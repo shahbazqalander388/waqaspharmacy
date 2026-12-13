@@ -39,6 +39,10 @@ async function connectDatabase() {
     return mongoose.connection;
   }
 
+  if (process.env.VERCEL === '1' && !process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI environment variable is not configured.');
+  }
+
   if (!connectionPromise) {
     configureDnsForAtlasSrv(MONGODB_URI);
     const fallbackDbName = resolveDatabaseName(MONGODB_URI);
@@ -89,6 +93,12 @@ function buildCorsOptions() {
 
 app.use(helmet());
 app.use(cors(buildCorsOptions()));
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === 'object' && !req._body) {
+    req._body = true;
+  }
+  next();
+});
 app.use(express.json({ limit: '16kb' }));
 
 async function ensureDatabaseMiddleware(_req, res, next) {
