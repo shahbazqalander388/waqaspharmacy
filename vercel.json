@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/admin/(.*)",
+      "destination": "/api/admin?__adminPath=/$1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

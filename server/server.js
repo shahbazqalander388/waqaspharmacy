@@ -5,6 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import reviewsRouter from './routes/reviews.js';
+import adminRouter from './routes/admin.js';
 
 const app = express();
 
@@ -130,6 +131,8 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/reviews', ensureDatabaseMiddleware, reviewsRouter);
+app.use('/api/admin/reviews', ensureDatabaseMiddleware);
+app.use('/api/admin', adminRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ message: 'API route not found.' });

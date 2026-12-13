@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Star,
@@ -9,11 +10,22 @@ import {
   CheckCircle2,
   RefreshCw,
   Quote,
+  Heart,
+  ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import Section from './common/Section';
+import DynamicStarBar from './common/DynamicStarBar';
+import {
+  buildApiUrl,
+  calculateSummaryFallback,
+  formatReviewDate,
+  getFriendlyErrorMessage,
+  getInitials,
+  parseJsonResponse,
+} from '../utils/reviewsApi';
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
-const REVIEWS_API_URL = `${API_BASE_URL}/api/reviews`;
+const REVIEWS_API_URL = buildApiUrl('/api/reviews');
 
 const RATING_LABELS = {
   1: 'Poor',
@@ -28,79 +40,7 @@ const NAME_MAX_LENGTH = 80;
 const COMMENT_MIN_LENGTH = 3;
 const COMMENT_MAX_LENGTH = 1000;
 
-function formatReviewDate(dateValue) {
-  if (!dateValue) return 'Just now';
-  const parsedDate = new Date(dateValue);
-  if (Number.isNaN(parsedDate.getTime())) return 'Recently';
-
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(parsedDate);
-}
-
-function getInitials(name) {
-  if (!name || typeof name !== 'string') return 'WP';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function getFriendlyErrorMessage(error, fallbackMessage) {
-  const message = error?.message || '';
-  if (
-    error?.name === 'TypeError' ||
-    /failed to fetch|networkerror|load failed/i.test(message)
-  ) {
-    return 'Unable to reach the reviews server. Please ensure the backend server is running and try again.';
-  }
-  return message || fallbackMessage;
-}
-
-function calculateSummaryFallback(list) {
-  const total = list.length;
-  if (total === 0) return { averageRating: 0, totalReviews: 0 };
-  const sum = list.reduce((acc, item) => acc + Number(item.rating || 0), 0);
-  return {
-    averageRating: Number((sum / total).toFixed(1)),
-    totalReviews: total,
-  };
-}
-
-function DynamicStarBar({ rating, sizeClass = 'w-5 h-5' }) {
-  const clamped = Math.max(0, Math.min(5, Number(rating) || 0));
-
-  return (
-    <div
-      className="inline-flex items-center gap-1"
-      aria-label={`Rated ${clamped.toFixed(1)} out of 5 stars`}
-    >
-      {[1, 2, 3, 4, 5].map((starIndex) => {
-        const fillPercent = Math.max(0, Math.min(1, clamped - (starIndex - 1))) * 100;
-
-        return (
-          <span key={starIndex} className={`relative inline-block ${sizeClass}`}>
-            <Star className={`${sizeClass} text-slate-200 fill-slate-200`} aria-hidden="true" />
-            {fillPercent > 0 && (
-              <span
-                className="absolute inset-0 overflow-hidden"
-                style={{ width: `${fillPercent}%` }}
-              >
-                <Star
-                  className={`${sizeClass} text-amber-400 fill-amber-400`}
-                  aria-hidden="true"
-                />
-              </span>
-            )}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-const ReviewsSection = () => {
+const ReviewsSection = ({ showFullPageLink = false, isStandalonePage = false }) => {
   const [reviews, setReviews] = useState([]);
   const [averageRating, setAverageRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
@@ -132,15 +72,10 @@ const ReviewsSection = () => {
         signal,
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error('Reviews service returned an unexpected response.');
-      }
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.message || 'Unable to load customer reviews right now.');
-      }
+      const data = await parseJsonResponse(
+        response,
+        'Unable to load customer reviews right now.'
+      );
 
       const incomingReviews = Array.isArray(data.reviews) ? data.reviews : [];
       const fallback = calculateSummaryFallback(incomingReviews);
@@ -232,19 +167,7 @@ const ReviewsSection = () => {
         }),
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error('Unable to reach the reviews API. Please check your configuration.');
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data?.errors && typeof data.errors === 'object') {
-          setFieldErrors(data.errors);
-        }
-        throw new Error(data?.message || 'Failed to submit your review.');
-      }
+      const data = await parseJsonResponse(response, 'Failed to submit your review.');
 
       if (data?.review) {
         setReviews((prev) => {
@@ -271,6 +194,9 @@ const ReviewsSection = () => {
       setFetchError('');
       setSubmitSuccess(data?.message || 'Thank you! Your review has been published.');
     } catch (error) {
+      if (error?.data?.errors && typeof error.data.errors === 'object') {
+        setFieldErrors(error.data.errors);
+      }
       setSubmitError(
         getFriendlyErrorMessage(
           error,
@@ -287,10 +213,18 @@ const ReviewsSection = () => {
   return (
     <Section
       id="reviews"
-      className="bg-slate-50/70 border-y border-slate-100"
-      title="Customer Reviews & Ratings"
-      subtitle="Patient Feedback"
-      description="Real feedback from patients and families across Peshawar who trust Waqas Pharmacy for genuine medicines and clinical care."
+      className={
+        isStandalonePage
+          ? 'bg-slate-50/70 border-t border-slate-100'
+          : 'bg-slate-50/70 border-y border-slate-100'
+      }
+      title={isStandalonePage ? '' : 'Customer Reviews & Ratings'}
+      subtitle={isStandalonePage ? '' : 'Patient Feedback'}
+      description={
+        isStandalonePage
+          ? ''
+          : 'Real feedback from patients and families across Peshawar who trust Waqas Pharmacy for genuine medicines and clinical care.'
+      }
     >
       {/* Top Summary Bar */}
       <motion.div
@@ -326,7 +260,16 @@ const ReviewsSection = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {showFullPageLink && (
+              <Link
+                to="/reviews"
+                className="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-[#0F172A] font-bold text-sm px-5 py-3 rounded-xl border border-slate-200 transition-all duration-200"
+              >
+                <span>Open Reviews Page</span>
+                <ArrowRight className="w-4 h-4 text-[#0F766E]" />
+              </Link>
+            )}
             <button
               type="button"
               onClick={scrollToForm}
@@ -622,16 +565,44 @@ const ReviewsSection = () => {
                       />
                     </div>
 
-                    <div className="flex items-center gap-2 mb-3">
-                      <DynamicStarBar rating={review.rating} sizeClass="w-4 h-4" />
-                      <span className="text-xs font-bold text-[#0F172A]">
-                        {Number(review.rating).toFixed(1)}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <DynamicStarBar rating={review.rating} sizeClass="w-4 h-4" />
+                        <span className="text-xs font-bold text-[#0F172A]">
+                          {Number(review.rating).toFixed(1)}
+                        </span>
+                      </div>
+
+                      {review.isLiked && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
+                          <span>Liked by Pharmacy</span>
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-sm text-[#475569] leading-relaxed whitespace-pre-line break-words">
                       {review.comment}
                     </p>
+
+                    {review.adminReply?.text && (
+                      <div className="mt-4 rounded-2xl bg-[#ECFEFF]/75 border border-teal-100 p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#0F766E] uppercase tracking-wider">
+                            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                            <span>Waqas Pharmacy Reply</span>
+                          </span>
+                          {review.adminReply.repliedAt && (
+                            <span className="text-[10px] font-medium text-[#64748B]">
+                              {formatReviewDate(review.adminReply.repliedAt)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#0F172A] leading-relaxed whitespace-pre-line break-words">
+                          {review.adminReply.text}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </motion.article>
               ))}

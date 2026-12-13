@@ -1,5 +1,6 @@
 import express from 'express';
 import Review from '../models/Review.js';
+import { calculateReviewSummary, sanitizeText } from '../utils/sanitize.js';
 
 const router = express.Router();
 
@@ -7,56 +8,6 @@ const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 80;
 const COMMENT_MIN_LENGTH = 3;
 const COMMENT_MAX_LENGTH = 1000;
-
-function stripControlChars(input) {
-  let result = '';
-  for (let i = 0; i < input.length; i += 1) {
-    const code = input.charCodeAt(i);
-    if ((code >= 32 && code !== 127) || code === 9 || code === 10 || code === 13) {
-      result += input[i];
-    }
-  }
-  return result;
-}
-
-/**
- * Strip HTML/script markup and control characters while keeping safe punctuation intact.
- * React escapes JSX output automatically, so avoiding HTML-entity encoding prevents double-escaping.
- */
-function sanitizeText(value, { preserveNewlines = false } = {}) {
-  if (typeof value !== 'string') return '';
-
-  let cleaned = stripControlChars(
-    value
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-      .replace(/<[^>]*>/g, '')
-  );
-
-  if (preserveNewlines) {
-    cleaned = cleaned
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map((line) => line.replace(/[ \t]+/g, ' ').trim())
-      .join('\n')
-      .replace(/\n{3,}/g, '\n\n');
-  } else {
-    cleaned = cleaned.replace(/\s+/g, ' ');
-  }
-
-  return cleaned.trim();
-}
-
-function calculateSummary(reviews) {
-  const totalReviews = reviews.length;
-  if (totalReviews === 0) {
-    return { averageRating: 0, totalReviews: 0 };
-  }
-
-  const totalScore = reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0);
-  const averageRating = Number((totalScore / totalReviews).toFixed(1));
-  return { averageRating, totalReviews };
-}
 
 function validateReviewPayload(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -115,7 +66,7 @@ function validateReviewPayload(body) {
 router.get('/', async (_req, res, next) => {
   try {
     const reviews = await Review.find().sort({ createdAt: -1, _id: -1 }).lean();
-    const { averageRating, totalReviews } = calculateSummary(reviews);
+    const { averageRating, totalReviews } = calculateReviewSummary(reviews);
 
     res.status(200).json({
       reviews,

@@ -1,5 +1,6 @@
 import React from 'react';
-import { MapPin, Phone, Clock, Mail, ShieldCheck, Heart, ArrowRight } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { MapPin, Phone, Clock, ShieldCheck, ArrowRight } from 'lucide-react';
 import { FaWhatsapp, FaFacebookF } from 'react-icons/fa';
 
 const CATEGORIES = [
@@ -14,6 +15,21 @@ const CATEGORIES = [
 ];
 
 const Footer = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleSectionLink = (e, sectionId) => {
+    e.preventDefault();
+    if (location.pathname !== '/') {
+      navigate('/', { state: { scrollTo: sectionId } });
+      return;
+    }
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   return (
     <footer className="bg-[#7F1D1D] text-red-100 pt-16 pb-8 border-t-4 border-[#DC2626] relative z-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -24,7 +40,11 @@ const Footer = () => {
           {/* Col 1: Brand & Overview */}
           <div className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
-              <a href="#home" className="flex items-center gap-3 group">
+              <a
+                href="/#home"
+                onClick={(e) => handleSectionLink(e, 'home')}
+                className="flex items-center gap-3 group"
+              >
                 <div className="bg-white p-1 rounded-xl shadow-xs">
                   <img 
                     src="/logo.jpg" 
@@ -84,7 +104,8 @@ const Footer = () => {
               {CATEGORIES.map((cat) => (
                 <li key={cat.id}>
                   <a
-                    href="#categories"
+                    href="/#categories"
+                    onClick={(e) => handleSectionLink(e, 'categories')}
                     className="text-red-200 hover:text-amber-300 hover:translate-x-1 transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowRight className="w-3 h-3 text-amber-300" />
@@ -103,11 +124,28 @@ const Footer = () => {
             <ul className="space-y-2 text-xs font-semibold text-red-200">
               <li>
                 <a 
-                  href="#services" 
+                  href="/#services"
+                  onClick={(e) => handleSectionLink(e, 'services')}
                   className="hover:text-amber-300 transition-colors"
                 >
                   Prescription Dispensing
                 </a>
+              </li>
+              <li>
+                <Link
+                  to="/reviews"
+                  className="hover:text-amber-300 transition-colors"
+                >
+                  Customer Reviews
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/admin"
+                  className="hover:text-amber-300 transition-colors"
+                >
+                  Admin Panel
+                </Link>
               </li>
               <li>
                 <a 

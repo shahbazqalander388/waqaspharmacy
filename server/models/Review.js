@@ -26,6 +26,27 @@ const reviewSchema = new mongoose.Schema(
       minlength: [3, 'Comment must be at least 3 characters long.'],
       maxlength: [1000, 'Comment cannot exceed 1000 characters.'],
     },
+    isLiked: {
+      type: Boolean,
+      default: false,
+    },
+    likesCount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Likes count cannot be negative.'],
+    },
+    adminReply: {
+      text: {
+        type: String,
+        trim: true,
+        maxlength: [1000, 'Reply cannot exceed 1000 characters.'],
+        default: '',
+      },
+      repliedAt: {
+        type: Date,
+        default: null,
+      },
+    },
     createdAt: {
       type: Date,
       default: Date.now,

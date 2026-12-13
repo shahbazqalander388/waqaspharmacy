@@ -14,7 +14,7 @@ const SLIDES = [
     primaryLink: "https://wa.me/923349238785?text=Hello%20Waqas%20Pharmacy,%20I%20want%20to%20order%20medicines%20for%20home%20delivery.",
     secondaryCta: "Explore Categories",
     secondaryAnchor: "#categories",
-    image: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&q=80&w=800",
+    image: "https://res.cloudinary.com/dai2g47e4/image/upload/v1797148259/WhatsApp_Image_2026-12-12_at_12.39.10_PM_lhho8b.jpg",
     badge: "Verified Stock"
   },
   {
@@ -179,7 +179,11 @@ const HeroSlider = () => {
                   <img 
                     src={slide.image} 
                     alt={slide.title} 
-                    className="w-full h-full object-cover object-center transform hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full object-cover object-[50%_35%] transform hover:scale-105 transition-transform duration-700"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&q=80&w=800";
+                    }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/80 via-transparent to-transparent"></div>
                   
